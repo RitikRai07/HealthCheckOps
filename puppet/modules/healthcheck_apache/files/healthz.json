@@ -1,0 +1,6 @@
+{
+  "service": "healthcheckops-sample-app",
+  "status": "healthy",
+  "managed_by": "puppet",
+  "webserver": "apache2"
+}

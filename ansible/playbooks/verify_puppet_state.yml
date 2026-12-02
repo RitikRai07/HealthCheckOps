@@ -1,0 +1,12 @@
+---
+# Puppet Drift Audit Playbook (Allowlisted)
+- name: Verify Puppet Agent Desired State (No-Op Audit)
+  hosts: "{{ target_host | default('managed_servers') }}"
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Run Puppet agent in noop audit mode
+      ansible.builtin.command: /opt/puppetlabs/bin/puppet agent --test --noop --detailed-exitcodes
+      register: puppet_audit
+      changed_when: false
+      failed_when: puppet_audit.rc not in [0, 2]

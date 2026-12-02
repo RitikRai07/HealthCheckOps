@@ -1,0 +1,14 @@
+---
+# Controlled Failure Test Coordination Playbook (container & VM compatible)
+- name: Coordinate Puppet Pause and Inject Controlled Apache Failure
+  hosts: "{{ target_host | default('web_servers') }}"
+  become: false
+  gather_facts: false
+  tasks:
+    - name: Create Puppet pause marker so Puppet does not auto-restart Apache mid-test
+      ansible.builtin.command: sudo -n /usr/bin/touch /etc/healthcheckops/puppet_paused
+      changed_when: true
+
+    - name: Stop Apache2 for controlled Nagios detection test
+      ansible.builtin.command: sudo -n /usr/sbin/apache2ctl stop
+      changed_when: true

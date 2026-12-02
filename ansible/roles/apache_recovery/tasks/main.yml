@@ -1,0 +1,25 @@
+---
+- name: Check if Puppet pause marker is active during controlled test
+  ansible.builtin.stat:
+    path: "{{ puppet_pause_marker | default('/etc/healthcheckops/puppet_paused') }}"
+  register: puppet_pause_stat
+
+- name: Validate Apache configuration syntax before restart
+  ansible.builtin.command: sudo -n /usr/sbin/apache2ctl configtest
+  changed_when: false
+
+- name: Restart Apache2 service (least-privilege sudo)
+  ansible.builtin.command: sudo -n /usr/sbin/service apache2 restart
+  changed_when: true
+
+- name: Verify Apache /healthz responds HTTP 200 OK
+  ansible.builtin.uri:
+    url: "{{ apache_healthz_url | default('http://127.0.0.1/healthz') }}"
+    status_code: 200
+  retries: "{{ apache_verify_retries | default(4) }}"
+  delay: "{{ apache_verify_delay | default(2) }}"
+
+- name: Remove temporary Puppet pause marker after verified recovery
+  ansible.builtin.command: sudo -n /usr/bin/rm -f /etc/healthcheckops/puppet_paused
+  changed_when: true
+  when: puppet_pause_stat.stat.exists | default(false)

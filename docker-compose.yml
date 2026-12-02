@@ -1,0 +1,220 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: hcops-backend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      HEALTHCHECKOPS_RUNTIME_MODE: ${HEALTHCHECKOPS_RUNTIME_MODE:-docker}
+      HEALTHCHECKOPS_DATA_MODE: ${HEALTHCHECKOPS_DATA_MODE:-live}
+      HEALTHCHECKOPS_SECRET_KEY: ${HEALTHCHECKOPS_SECRET_KEY:-hcops-docker-jwt-secret-change-me-2026}
+      HEALTHCHECKOPS_AGENT_KEY: ${HEALTHCHECKOPS_AGENT_KEY:-hcops-agent-shared-key}
+      HEALTHCHECKOPS_RECOVERY_KEY: ${HEALTHCHECKOPS_RECOVERY_KEY:-hcops-ansible-worker-secret-2026}
+      HEALTHCHECKOPS_STALE_AFTER_SECONDS: ${HEALTHCHECKOPS_STALE_AFTER_SECONDS:-180}
+      ANSIBLE_WORKER_URL: http://ansible:8090
+      DATABASE_URL: sqlite:////app/data/healthcheckops.db
+      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+    volumes:
+      - sqlite_data:/app/data
+      - recovery_logs:/app/recovery_logs
+    networks:
+      - healthcheckops-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    mem_limit: 512m
+    cpus: 0.75
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: hcops-frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - healthcheckops-network
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    mem_limit: 256m
+    cpus: 0.5
+
+  puppet-server:
+    build:
+      context: ./puppet
+      dockerfile: server/Dockerfile
+    container_name: hcops-puppet-server
+    hostname: puppet-server
+    restart: unless-stopped
+    environment:
+      HEALTHCHECKOPS_PUPPET_WEBHOOK: http://backend:8000/api/integrations/puppet/report
+      HEALTHCHECKOPS_AGENT_KEY: ${HEALTHCHECKOPS_AGENT_KEY:-hcops-agent-shared-key}
+    expose:
+      - "8140"
+    volumes:
+      - puppet_ssl:/etc/puppetlabs/puppet/ssl
+      - puppet_code:/etc/puppetlabs/code
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      healthcheckops-network:
+        aliases:
+          - puppet
+          - puppet-server.healthcheckops.internal
+    healthcheck:
+      test: ["CMD-SHELL", "curl -ks https://127.0.0.1:8140/status/v1/simple | grep -q running"]
+      interval: 20s
+      timeout: 10s
+      retries: 8
+      start_period: 90s
+    mem_limit: 1536m
+    cpus: 1.5
+
+  ansible:
+    build:
+      context: ./ansible
+      dockerfile: Dockerfile
+    container_name: hcops-ansible
+    hostname: ansible
+    restart: unless-stopped
+    environment:
+      HEALTHCHECKOPS_RECOVERY_KEY: ${HEALTHCHECKOPS_RECOVERY_KEY:-hcops-ansible-worker-secret-2026}
+      HEALTHCHECKOPS_API_URL: http://backend:8000
+      HEALTHCHECKOPS_AGENT_KEY: ${HEALTHCHECKOPS_AGENT_KEY:-hcops-agent-shared-key}
+    expose:
+      - "8090"
+    volumes:
+      - ssh_keys:/etc/healthcheckops/ssh
+      - recovery_logs:/var/log/healthcheckops-ansible
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - healthcheckops-network
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    mem_limit: 384m
+    cpus: 0.75
+
+  managed-node:
+    build:
+      context: .
+      dockerfile: managed-server/Dockerfile
+    container_name: hcops-managed-node
+    hostname: managed-node
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:80"
+    expose:
+      - "22"
+      - "5666"
+    environment:
+      PUPPET_SERVER_HOST: ${PUPPET_SERVER_HOST:-puppet-server}
+      PUPPET_CERTNAME: ${PUPPET_CERTNAME_MANAGED:-managed-node.healthcheckops.internal}
+      PUPPET_RUN_INTERVAL_SEC: ${PUPPET_RUN_INTERVAL_SEC:-120}
+    volumes:
+      - ssh_keys:/etc/healthcheckops/ssh:ro
+      - managed_puppet_ssl:/etc/puppetlabs/puppet/ssl
+    depends_on:
+      ansible:
+        condition: service_healthy
+    networks:
+      healthcheckops-network:
+        aliases:
+          - managed-node.healthcheckops.internal
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1/healthz >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    mem_limit: 512m
+    cpus: 0.75
+
+  nagios:
+    build:
+      context: ./nagios
+      dockerfile: Dockerfile
+    container_name: hcops-nagios
+    hostname: nagios
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${NAGIOS_HOST_PORT:-8082}:80"
+    environment:
+      NAGIOS_WEB_USER: ${NAGIOS_WEB_USER:-nagiosadmin}
+      NAGIOS_WEB_PASSWORD: ${NAGIOS_WEB_PASSWORD:-HealthCheckOps@2026}
+      HEALTHCHECKOPS_NAGIOS_INGEST_URL: http://backend:8000/api/integrations/nagios/ingest
+      HEALTHCHECKOPS_AGENT_KEY: ${HEALTHCHECKOPS_AGENT_KEY:-hcops-agent-shared-key}
+      NAGIOS_POLL_INTERVAL_SEC: 25
+    volumes:
+      - nagios_config:/etc/nagios4/conf.d/healthcheckops
+      - nagios_logs:/var/log/nagios4
+    depends_on:
+      backend:
+        condition: service_healthy
+      managed-node:
+        condition: service_started
+    networks:
+      - healthcheckops-network
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -x nagios4 >/dev/null && curl -fsS http://127.0.0.1/ >/dev/null"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+    mem_limit: 512m
+    cpus: 0.75
+
+  terraform:
+    build:
+      context: ./terraform
+      dockerfile: Dockerfile
+    container_name: hcops-terraform
+    profiles:
+      - tools
+    working_dir: /workspace
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-ap-south-1}
+      TF_DATA_DIR: /workspace/.terraform-state
+    volumes:
+      - ./terraform:/workspace
+      - terraform_state:/workspace/.terraform-state
+    networks:
+      - healthcheckops-network
+
+networks:
+  healthcheckops-network:
+    name: healthcheckops-network
+    driver: bridge
+
+volumes:
+  sqlite_data:
+  nagios_config:
+  nagios_logs:
+  puppet_ssl:
+  puppet_code:
+  managed_puppet_ssl:
+  recovery_logs:
+  ssh_keys:
+  terraform_state:

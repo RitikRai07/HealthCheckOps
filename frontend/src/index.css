@@ -1,0 +1,53 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --surface-bg: #f8fafc;
+    --surface-card: #ffffff;
+    --surface-border: #e2e8f0;
+  }
+
+  .dark {
+    --surface-bg: #05070b;
+    --surface-card: #0b101b;
+    --surface-border: rgba(148, 163, 184, 0.14);
+  }
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.45);
+}
+
+.ops-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(59, 130, 246, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 130, 246, 0.06) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.dark .ops-card-dashed {
+  background: rgba(11, 16, 27, 0.85);
+  border: 1px dashed rgba(148, 163, 184, 0.2);
+}
+
+.ops-card-dashed {
+  background: #ffffff;
+  border: 1px dashed rgba(100, 116, 139, 0.3);
+}

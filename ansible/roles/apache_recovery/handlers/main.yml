@@ -1,0 +1,12 @@
+---
+- name: reload apache2
+  ansible.builtin.service:
+    name: "{{ apache_service_name }}"
+    state: reloaded
+
+- name: verify apache http endpoint
+  ansible.builtin.uri:
+    url: "{{ apache_healthz_url }}"
+    status_code: 200
+  retries: "{{ apache_verify_retries }}"
+  delay: "{{ apache_verify_delay }}"

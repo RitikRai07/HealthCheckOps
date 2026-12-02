@@ -1,0 +1,14 @@
+---
+- name: Validate sshd configuration syntax
+  ansible.builtin.command: sudo -n /usr/sbin/sshd -t
+  changed_when: false
+
+- name: Restart OpenSSH daemon safely (container & VM compatible)
+  ansible.builtin.command: sudo -n /usr/sbin/service ssh restart
+  changed_when: true
+
+- name: Verify TCP/22 is listening locally
+  ansible.builtin.wait_for:
+    port: 22
+    host: 127.0.0.1
+    timeout: 10

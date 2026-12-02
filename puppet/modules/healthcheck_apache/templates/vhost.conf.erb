@@ -1,0 +1,17 @@
+<VirtualHost *:<%= @http_port %>>
+    ServerName <%= @facts['networking']['fqdn'] %>
+    DocumentRoot <%= @app_root %>
+
+    <Directory <%= @app_root %>>
+        Options -Indexes +FollowSymLinks
+        AllowOverride None
+        Require all granted
+    </Directory>
+
+    <Location /healthz>
+        ForceType application/json
+    </Location>
+
+    ErrorLog ${APACHE_LOG_DIR}/healthcheckops_error.log
+    CustomLog ${APACHE_LOG_DIR}/healthcheckops_access.log combined
+</VirtualHost>

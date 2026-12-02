@@ -1,0 +1,36 @@
+# Environment & Secrets
+.env
+*.pem
+*.key
+id_ed25519*
+terraform/terraform.tfvars
+
+# Python & Backend Runtime
+**/.venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+backend/data/*.db
+backend/data/*.sqlite*
+
+# Frontend Dependencies & Build Artifacts
+**/node_modules/
+**/dist/
+frontend/.vite/
+
+# Terraform Local Plugins & State
+terraform/.terraform/
+terraform/*.tfstate*
+terraform/tfplan
+
+# Runtime PIDs & Logs
+scripts/.laptop-telemetry.pid
+*.log
+
+# Local Classroom Presentation Files (kept locally, not pushed)
+HealthCheckOps_Presentation.pdf
+HealthCheckOps_Speaker_Script.txt
+
+# OS Files
+.DS_Store
+Thumbs.db

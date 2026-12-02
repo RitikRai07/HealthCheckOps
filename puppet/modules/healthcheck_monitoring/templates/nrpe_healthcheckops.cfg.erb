@@ -1,0 +1,7 @@
+# Managed by Puppet (healthcheck_monitoring)
+allowed_hosts=127.0.0.1,::1,nagios,<%= @controller_ip %>
+dont_blame_nrpe=0
+
+command[check_resources]=/usr/local/lib/nagios/plugins/check_system_resources.py -w 75,80,80 -c 90,92,90
+command[check_puppet]=/usr/local/lib/nagios/plugins/check_puppet_agent.sh -w 2400 -c 5400
+command[check_http_local]=/usr/local/lib/nagios/plugins/check_healthcheckops_http.py -H 127.0.0.1 -u /healthz -w 400 -c 1500

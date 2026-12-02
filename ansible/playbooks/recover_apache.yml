@@ -1,0 +1,8 @@
+---
+# Controlled Apache Recovery Playbook (Allowlisted)
+- name: Controlled Apache Service Recovery
+  hosts: "{{ target_host | default('web_servers') }}"
+  become: false
+  gather_facts: false
+  roles:
+    - apache_recovery

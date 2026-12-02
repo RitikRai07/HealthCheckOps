@@ -1,0 +1,5 @@
+---
+apache_service_name: apache2
+apache_healthz_url: "http://127.0.0.1/healthz"
+apache_verify_retries: 4
+apache_verify_delay: 2

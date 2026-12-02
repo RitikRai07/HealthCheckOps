@@ -1,0 +1,13 @@
+# Ignore local dev caches, venvs, node_modules, and state files
+**/.venv
+**/node_modules
+**/dist
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+backend/data/*.db
+terraform/.terraform
+terraform/*.tfstate*
+terraform/tfplan
+.git
+.env

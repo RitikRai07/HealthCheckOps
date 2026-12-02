@@ -1,0 +1,8 @@
+---
+# Controlled Disk Cache Cleanup Playbook (Allowlisted)
+- name: Safe Disk Cache and Journal Cleanup
+  hosts: "{{ target_host | default('managed_servers') }}"
+  become: true
+  gather_facts: false
+  roles:
+    - disk_cleanup

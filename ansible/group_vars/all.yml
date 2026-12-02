@@ -1,0 +1,7 @@
+---
+healthcheckops_api_url: "http://127.0.0.1:8000"
+healthcheckops_agent_key: "hcops-agent-shared-key"
+puppet_pause_marker: "/etc/healthcheckops/puppet_paused"
+apache_healthz_url: "http://127.0.0.1/healthz"
+recovery_retries: 4
+recovery_delay_sec: 2

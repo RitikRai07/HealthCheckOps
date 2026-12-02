@@ -1,0 +1,12 @@
+---
+- name: Prune safe apt package cache
+  ansible.builtin.command: apt-get clean
+  changed_when: true
+
+- name: Vacuum systemd journal older than 3 days
+  ansible.builtin.command: journalctl --vacuum-time=3d
+  changed_when: true
+
+- name: Verify root filesystem utilization
+  ansible.builtin.command: df -h /
+  changed_when: false

@@ -1,0 +1,8 @@
+---
+# Controlled OpenSSH Recovery Playbook (Allowlisted)
+- name: Controlled OpenSSH Daemon Recovery
+  hosts: "{{ target_host | default('managed_servers') }}"
+  become: false
+  gather_facts: false
+  roles:
+    - ssh_recovery

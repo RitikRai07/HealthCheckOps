@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>HealthCheckOps Managed App — <%= @facts['networking']['hostname'] %></title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #05070B; color: #E2E8F0; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+    .card { background: #0B101B; border: 1px solid #1E293B; border-radius: 16px; padding: 32px; max-width: 540px; }
+    .pill { display: inline-block; background: rgba(16,185,129,0.15); color: #10B981; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    code { color: #38BDF8; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="pill">PUPPET MANAGED • APACHE2 ONLINE</span>
+    <h1>HealthCheckOps Sample Application</h1>
+    <p>Host: <code><%= @facts['networking']['hostname'] %></code></p>
+    <p>IP Address: <code><%= @facts['networking']['ip'] %></code></p>
+    <p>OS: <code><%= @facts['os']['name'] %> <%= @facts['os']['release']['full'] %></code></p>
+    <p>Health probe: <a href="/healthz" style="color:#10B981;">/healthz</a></p>
+  </div>
+</body>
+</html>
